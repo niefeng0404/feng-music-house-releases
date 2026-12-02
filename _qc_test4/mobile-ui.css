@@ -428,6 +428,35 @@ form.search-box { background: var(--md-surface-container-high); border: none; bo
 /* ---------- 歌单页面 ----------
    歌单卡片用网格铺开，点进去的歌曲列表直接复用搜索结果已有的 .result-item 样式
    （index.html 内联样式里已经定义过），这里只补歌单特有的卡片网格和提示文字样式。 ---------- */
+.playlist-search-box {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px 0;
+}
+.playlist-search-box input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--md-outline-variant);
+    background: var(--md-surface-container);
+    color: var(--md-on-surface);
+    font-size: 13px;
+}
+.playlist-search-box button {
+    flex-shrink: 0;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: none;
+    background: var(--neon-cyan);
+    color: #00282b;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
 .playlist-hint {
     font-size: 11px;
     color: var(--md-on-surface-variant);
@@ -469,6 +498,13 @@ form.search-box { background: var(--md-surface-container-high); border: none; bo
     font-size: 12.5px;
     font-weight: 600;
     color: var(--md-on-surface);
+    text-align: center;
+}
+/* 搜索出来的歌单（区别于固定推荐歌单）会多一行创建者昵称和歌曲数，
+   方便分辨这是官方榜单还是普通用户自建的歌单。 */
+.playlist-card-meta {
+    font-size: 10.5px;
+    color: var(--md-on-surface-variant);
     text-align: center;
 }
 .playlist-back {
