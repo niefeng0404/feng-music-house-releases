@@ -1981,12 +1981,11 @@
          2）按钮行：上一首/播放/下一首三个按钮作为一个整体，用浏览器原生的
             justify-content:center 精确居中；下载按钮用绝对定位单独钉在这一行最右侧，
             完全不参与居中计算，不会影响前面三个按钮的居中结果。 -->
+    <!-- 底部播放栏结构顺序：严格按参考图从上到下排列——歌名/状态在最上，
+         歌词在中间，进度条紧贴在按钮行正上方，按钮行在最下面。
+         之前的顺序是"进度条在最上面、歌词在中间、按钮在最下面"，和参考图的
+         "歌词在上、进度条贴着按钮上方"顺序正好不一样，这里改成完全一致。 -->
     <div class="player-bar">
-        <div class="progress-box">
-            <span id="time-cur">00:00</span>
-            <input type="range" id="manual-progress" value="0" step="0.1" oninput="seekAudio(this.value)">
-            <span id="time-total">00:00</span>
-        </div>
         <div class="player-now-row">
             <b id="cur-name">未播放歌曲</b>
             <small id="cur-status">准备就绪</small>
@@ -1995,6 +1994,11 @@
             <div class="player-lyric-line player-lyric-prev" id="player-lyric-prev"></div>
             <div class="player-lyric-line player-lyric-active" id="player-lyric-active">暂无歌词</div>
             <div class="player-lyric-line player-lyric-next" id="player-lyric-next"></div>
+        </div>
+        <div class="progress-box">
+            <span id="time-cur">00:00</span>
+            <input type="range" id="manual-progress" value="0" step="0.1" oninput="seekAudio(this.value)">
+            <span id="time-total">00:00</span>
         </div>
         <div class="player-main-row">
             <div class="player-left-controls">
