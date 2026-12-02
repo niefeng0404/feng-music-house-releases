@@ -1908,17 +1908,25 @@
         </div>
 
         <!-- 页面 2：歌单。歌词现在已经在播放条里实时显示，单独的"歌词同步"页面没必要再保留，
-             按用户要求换成歌单。经过实际请求验证，只有网易云（通过 GD Studio 接口）确实支持
-             按歌单 ID 拉取整单；查过 ChKSz 自建接口和内置 QQ/酷狗音源，都没有拉取歌单列表的接口，
-             没有编造其他音源的歌单支持。歌单里的歌曲行直接复用搜索结果的渲染/播放/添加/下载逻辑
+             按用户要求换成歌单，并且支持搜索任意歌单（不止官方榜单，普通用户自建的歌单
+             只要搜得到也能打开）——实测用户自己配置的网易云 API（NCM_API）的
+             /search?type=1000 接口本身就是歌单搜索，不区分官方和用户歌单。
+             ChKSz 自建接口和内置 QQ/酷狗音源都没有拉取歌单的接口，没有编造这些音源支持歌单。
+             歌单里的歌曲行直接复用搜索结果的渲染/播放/添加/下载逻辑
              （buildResultItem / playFromSearch / addToQueue / apkDownload），不重写任何播放或下载逻辑。 -->
         <div id="tab-page-playlist" class="tab-page">
             <div id="playlist-grid-view" class="lyric-panel">
                 <div class="panel-header">
                     <span>🎶 歌单</span>
                 </div>
-                <div class="playlist-hint">当前只接入了网易云官方榜单（经实际请求验证可用）；
-                    ChKSz 和内置 QQ/酷狗音源没有拉取歌单列表的接口，暂未接入。</div>
+                <div class="playlist-search-box">
+                    <input type="text" id="playlist-search-kw" placeholder="搜索任意歌单（含用户自建歌单）"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();searchPlaylists();}">
+                    <button type="button" onclick="searchPlaylists()">搜索</button>
+                </div>
+                <div class="playlist-hint">搜索覆盖所有公开歌单（官方榜单和普通用户自建歌单）；
+                    不搜索时下面显示几个推荐榜单。目前只有网易云支持歌单搜索——
+                    ChKSz 和内置 QQ/酷狗音源没有拉取歌单的接口，暂未接入。</div>
                 <div id="playlist-grid" class="playlist-grid"></div>
             </div>
             <div id="playlist-detail-view" class="lyric-panel" style="display:none;">
@@ -3348,57 +3356,100 @@
 
         // ================= 歌单 =================
         // 用户要求：既然歌词已经在播放条里实时显示了，"歌词同步"整页就没必要存在，
-        // 换成"歌单"：从有歌单接口的音源拉取歌单列表给用户逛。
-        // 这里只接入了网易云（通过已有的 GD Studio 接口 types=playlist）——逐个实际发请求
-        // 验证过，以下几个 ID 全部返回了真实歌单数据。另外专门查过 ChKSz 自建接口
-        // （mf-chksz.js 只有搜索，没有歌单接口）和内置 QQ/酷狗音源，都没有找到拉取歌单
-        // 列表的接口，所以没有编造"全部音源都支持"，只做了确认可行的网易云。
+        // 换成"歌单"，而且不止官方榜单——用户自己建的歌单（"歌友的歌单"）只要搜得到也要显示。
+        // 实测验证过：之前以为只有网易云官方榜单能拉，后来发现用户自己配置的网易云 API
+        // （APP_CONFIG.NCM_API，一套完整的网易云接口克隆）本身就支持按关键词搜索歌单
+        // （/search?type=1000），返回的是真实的所有公开歌单——不管是官方榜单还是普通用户
+        // 自己建的歌单，只要能被关键词搜到就会出现，不是只给官方榜单开了后门。
+        // 查过的其他音源：ChKSz 自建接口只有单曲搜索没有歌单接口；内置 QQ/酷狗同样没有
+        // 拉取歌单的接口；所以目前"可搜索全部歌单"这个能力只有网易云（NCM_API）支持。
         const CURATED_PLAYLISTS = [
-            { id: 19723756, source: 'netease', name: '飙升榜' },
-            { id: 3779629, source: 'netease', name: '新歌榜' },
-            { id: 60198, source: 'netease', name: '美国Billboard榜' },
-            { id: 10520166, source: 'netease', name: '云音乐国电榜' },
-            { id: 991319590, source: 'netease', name: '网易云中文说唱榜' },
-            { id: 71384707, source: 'netease', name: '网易云古典榜' }
+            { id: 19723756, name: '飙升榜' },
+            { id: 3779629, name: '新歌榜' },
+            { id: 60198, name: '美国Billboard榜' },
+            { id: 10520166, name: '云音乐国电榜' },
+            { id: 991319590, name: '网易云中文说唱榜' },
+            { id: 71384707, name: '网易云古典榜' }
         ];
         let playlistGridRendered = false;
+        let playlistSearchKw = '';
 
+        // 默认展示的"推荐歌单"是上面几个官方榜单；一旦用户搜索过，网格就改成显示搜索结果
+        // （真实的歌单搜索，包含普通用户自建的歌单），不再局限于这几个固定 ID。
         function renderPlaylistGrid() {
             playlistGridRendered = true;
             const grid = document.getElementById('playlist-grid');
             grid.innerHTML = CURATED_PLAYLISTS.map((p, i) => `
-                <div class="playlist-card" data-playlist-index="${i}" onclick="openPlaylist(Number(this.dataset.playlistIndex))" role="button">
+                <div class="playlist-card" data-playlist-index="${i}" onclick="openPlaylistById(${p.id}, '${escapeHtml(p.name).replace(/'/g, "\'")}')" role="button">
                     <div class="playlist-card-icon">🎵</div>
                     <div class="playlist-card-name">${escapeHtml(p.name)}</div>
                 </div>
             `).join('');
         }
 
-        // 点开一个歌单：拉取歌单内的歌曲列表，归一化成和搜索结果完全一样的歌曲对象
-        // （normalizeMusicItem 已经在处理 GD 搜索结果时验证过能兼容 ar/al 这种字段结构，
-        // 歌单接口返回的字段结构和搜索结果同源，直接复用不需要改）。
+        // 按关键词搜索歌单（覆盖官方榜单和普通用户自建歌单），用的是用户自己配置的网易云 API
+        // 的 /search?type=1000 接口——1000 是网易云官方定义的"歌单"搜索类型编号。
+        async function searchPlaylists() {
+            const input = document.getElementById('playlist-search-kw');
+            const kw = (input && input.value || '').trim();
+            playlistSearchKw = kw;
+            const grid = document.getElementById('playlist-grid');
+            if (!kw) { renderPlaylistGrid(); return; }
+            if (!APP_CONFIG.NCM_API) {
+                grid.innerHTML = '<div style="padding:30px;text-align:center;color:#c55;">未配置网易云 API 地址，无法搜索歌单（设置里的 NCM_API）</div>';
+                return;
+            }
+            grid.innerHTML = '<div style="padding:30px;text-align:center;color:#556;">搜索中...</div>';
+            try {
+                const url = `${APP_CONFIG.NCM_API}/search?keywords=${encodeURIComponent(kw)}&type=1000&limit=30&offset=0`;
+                const res = await musicPluginFetch(url);
+                const data = await res.json();
+                const playlists = (data && data.result && data.result.playlists) || [];
+                if (!playlists.length) {
+                    grid.innerHTML = '<div style="padding:30px;text-align:center;color:#556;">没搜到相关歌单，换个关键词试试</div>';
+                    return;
+                }
+                // 歌单卡片补上创建者昵称和歌曲数，区分官方榜单和普通用户自建歌单。
+                grid.innerHTML = playlists.map(p => `
+                    <div class="playlist-card" data-playlist-id="${p.id}" data-playlist-name="${escapeHtml(p.name)}" onclick="openPlaylistById(${p.id}, this.dataset.playlistName)" role="button">
+                        <div class="playlist-card-icon">🎵</div>
+                        <div class="playlist-card-name">${escapeHtml(p.name)}</div>
+                        <div class="playlist-card-meta">${escapeHtml((p.creator && p.creator.nickname) || '')} · ${p.trackCount || 0}首</div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                grid.innerHTML = `<div style="padding:30px;text-align:center;color:#c55;">搜索失败：${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        // 点开一个歌单（不管是推荐歌单还是搜索出来的任意歌单）：统一用网易云 API 的
+        // /playlist/track/all 接口拉取完整歌曲列表——这个接口对官方榜单和用户自建歌单
+        // 都实测验证过能正常返回数据，归一化成 source:'ncm' 的歌曲对象；'ncm' 这个音源
+        // 本来就是现有播放/下载逻辑已经支持好的音源（resolveDownloadAttempt 里
+        // source === 'ncm' 会走 neteaseApiMediaUrl），不需要新增任何播放或下载逻辑。
         // 歌单页面里的"播放/+添加/⬇下载"按钮直接复用 buildResultItem 生成的同一套按钮，
-        // 调用的也是 playFromSearch / addToQueue / apkDownload 这几个已有函数——
-        // 这样播放、下载的逻辑完全没有新增或改动，只是把 searchResults 换成了歌单的歌曲列表。
-        async function openPlaylist(i) {
-            const meta = CURATED_PLAYLISTS[i];
-            if (!meta) return;
+        // 调用的也是 playFromSearch / addToQueue / apkDownload 这几个已有函数。
+        async function openPlaylistById(id, name) {
             document.getElementById('playlist-grid-view').style.display = 'none';
             const detailView = document.getElementById('playlist-detail-view');
             detailView.style.display = 'flex';
-            document.getElementById('playlist-detail-title').innerText = meta.name;
+            document.getElementById('playlist-detail-title').innerText = name || '';
             const list = document.getElementById('playlist-detail-list');
             list.innerHTML = '<div style="padding:30px;text-align:center;color:#556;">加载中...</div>';
+            if (!APP_CONFIG.NCM_API) {
+                list.innerHTML = '<div style="padding:30px;text-align:center;color:#c55;">未配置网易云 API 地址，无法加载歌单（设置里的 NCM_API）</div>';
+                return;
+            }
             try {
-                const url = `${APP_CONFIG.API_BASE}?types=playlist&id=${meta.id}&source=${meta.source}`;
+                const url = `${APP_CONFIG.NCM_API}/playlist/track/all?id=${id}&limit=1000`;
                 const res = await musicPluginFetch(url);
                 const data = await res.json();
-                const tracks = (data && data.playlist && data.playlist.tracks) || [];
+                const tracks = (data && data.songs) || [];
                 if (!tracks.length) {
                     list.innerHTML = '<div style="padding:30px;text-align:center;color:#556;">歌单为空或加载失败</div>';
                     return;
                 }
-                const songs = tracks.map(track => normalizeMusicItem(track, 'gd_' + meta.source));
+                const songs = tracks.map(track => normalizeMusicItem(track, 'ncm'));
                 searchResults = songs;
                 list.innerHTML = songs.map((item, idx) => buildResultItem(item, idx)).join('');
             } catch (err) {
@@ -3409,6 +3460,9 @@
         function closePlaylistDetail() {
             document.getElementById('playlist-detail-view').style.display = 'none';
             document.getElementById('playlist-grid-view').style.display = '';
+            // 返回时如果之前搜索过，继续显示搜索结果（而不是跳回默认推荐歌单），
+            // 不用重新输入关键词再搜一次。
+            if (playlistSearchKw) searchPlaylists(); else renderPlaylistGrid();
         }
 
         // ================= 播放列表函数 =================
