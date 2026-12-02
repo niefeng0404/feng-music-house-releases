@@ -1,1 +1,451 @@
-placeholder
+.top-section { gap: 6px; padding: 8px 10px; min-height: 52px; }
+.logo { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: clamp(18px, 5vw, 22px); letter-spacing: .5px; }
+.pro-badge { font-size: 10px; font-weight: 500; letter-spacing: 0; color: #8ddbdc; -webkit-text-fill-color: #8ddbdc; opacity: .85; }
+.top-section > div:last-child { gap: 4px !important; flex-shrink: 0; }
+.cfg-btn { box-sizing: border-box; min-width: 36px; width: 36px; height: 40px; border-radius: 12px; }
+.modal-overlay { padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+.modal-box, .source-modal-sheet, .shazam-modal-box { max-height: 88dvh; overscroll-behavior: contain; }
+.modal-title, .source-modal-head, .shazam-modal-head { align-items: center; min-height: 44px; }
+.page-close { display: inline-flex !important; align-items: center; justify-content: center; flex-shrink: 0; width: 44px !important; height: 44px !important; border: 1px solid #ffffff18; border-radius: 14px; background: #ffffff08; color: #b7e5ea; font-size: 22px; cursor: pointer; touch-action: manipulation; }
+.page-close:active { background: #00f2fe22; }
+.page-hint { color: #80909e; font-size: 11px; margin: -4px 0 12px; }
+/* 下载面板随屏幕自适应，但不必占满整屏；比最早的小方块大，又比上一版紧凑一些。 */
+.download-sheet { width: 100%; max-width: min(96vw, 860px); padding: clamp(12px, 2vw, 20px); border: 1px solid #00f2fe44; border-radius: 22px; background: #101521; box-shadow: 0 16px 60px #0009; height: min(88dvh, 980px); max-height: min(88dvh, 980px); display: flex; flex-direction: column; box-sizing: border-box; }
+/* 屏幕宽时自动多列显示，一次能看到更多正在下载/已完成的歌曲，不再挤成一条长列；列宽留够一行 4 个按钮的空间。 */
+.download-list { overflow-y: auto; overscroll-behavior: contain; min-height: 80px; flex: 1 1 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; align-content: start; }
+.download-empty { grid-column: 1 / -1; text-align: center; color: #8395a5; padding: 32px 8px; font-size: 13px; }
+.download-card { padding: clamp(10px, 2.2vw, 13px); margin: 0; border: 1px solid #ffffff0d; border-radius: 14px; background: #ffffff04; display: flex; flex-direction: column; }
+.download-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(12px, 2.8vw, 13px); color: #e2edf4; }
+.download-meta { display: flex; justify-content: space-between; gap: 8px; color: #8dabbc; font-size: clamp(10px, 2.4vw, 11px); margin: 5px 0; }
+.download-track { width: 100%; height: 5px; border-radius: 8px; overflow: hidden; background: #ffffff12; }
+.download-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg,#00c9cf,#6e9dff); transition: width .25s; }
+.download-card[data-state="completed"] .download-fill { background: #52d9a3; }
+.download-card[data-state="failed"] .download-fill { background: #ed8d94; }
+.download-error { color: #ed9ba3; font-size: clamp(10px, 2.4vw, 11px); margin-top: 5px; word-break: break-word; }
+.download-detail { color: #8dabbc; font-size: clamp(10px, 2.4vw, 11px); margin-top: 5px; overflow-wrap: anywhere; }
+/* 播放 / 加入列表 / 删除本地文件 / 移除 / 取消下载统一放一行，等分宽度并随面板缩放，文字超出用省略号，不再各占一整行。 */
+.download-actions { display: flex; align-items: center; gap: 4px; margin-top: 8px; flex-wrap: nowrap; }
+.download-cancel, .download-remove { display: inline-flex; align-items: center; justify-content: center; margin: 0; min-height: 34px; padding: 0 clamp(4px, 1.6vw, 10px); font-size: clamp(10px, 2.3vw, 11.5px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; border-radius: 9px; flex: 1 1 0; min-width: 0; }
+.download-cancel { border: 1px solid #ed8d9455; background: #ed8d9410; color: #f0b1b6; }
+.download-cancel:disabled { opacity: .55; }
+.download-remove { border: 1px solid #8dabbc44; background: #8dabbc0d; color: #a9c0cc; }
+.download-remove:active { background: #8dabbc1d; }
+.download-play { border-color: #52d9a355; background: #52d9a318; color: #8df5c4; }
+.download-play:active { background: #52d9a330; }
+.download-add-queue { border-color: #6e9dff55; background: #6e9dff18; color: #bccbff; }
+.download-add-queue:active { background: #6e9dff30; }
+.download-delete { border-color: #ed8d9455; background: #ed8d9410; color: #f0b1b6; }
+.download-delete:active { background: #ed8d941d; }
+.load-more-music { display: block; margin: 12px auto; padding: 10px 24px; min-height: 44px; color: #8ddbdc; background: #00f2fe0a; border: 1px solid #00f2fe44; border-radius: 12px; font-size: 12px; touch-action: manipulation; }
+.load-more-music[hidden] { display: none; }
+:root {
+    color-scheme: dark;
+    --ui-text: #deebf3;
+    --ui-secondary: #9aafc0;
+    --ui-muted: #7e96a8;
+    --ui-accent: #8ddbdc;
+    --ui-outline: #ffffff16;
+}
+input, textarea, select, button { font-family: inherit; }
+form.search-box {
+    min-height: 48px;
+    padding: 4px 6px 4px 12px;
+    gap: 6px;
+    border: 1px solid #00f2fe70;
+    background: #111622;
+    box-shadow: 0 3px 16px #0002;
+    transition: border-color .2s, box-shadow .2s;
+}
+form.search-box:focus-within { border-color: var(--neon-cyan); box-shadow: 0 0 0 3px #00f2fe0c; }
+.search-box #kw { padding: 8px 4px; color: var(--ui-text); caret-color: var(--neon-cyan); font-size: 15px; font-weight: 400; line-height: 1.5; }
+.search-box #kw::placeholder { color: var(--ui-muted); opacity: 1; font-size: 13px; }
+.search-box #btn-search { min-height: 36px; padding: 7px 15px; font-size: 13px; font-weight: 600; letter-spacing: .5px; }
+.search-box .btn-shazam { width: 34px; height: 34px; font-size: 17px; }
+.source-bar-title { color: var(--ui-text); font-weight: 500; }
+.source-bar-action { color: var(--ui-accent); font-weight: 500; }
+.modal-title { color: var(--ui-text); font-weight: 600; font-size: 16px; line-height: 1.5; gap: 10px; }
+#settings-modal .modal-box { width: 100%; padding: 18px; border: 1px solid #00f2fe44; border-radius: 20px; background: #101521; box-shadow: 0 18px 60px #0008; }
+#settings-modal .modal-title { margin-bottom: 16px; padding-bottom: 12px; border-color: var(--ui-outline); flex-shrink: 0; }
+#settings-modal .modal-body { min-height: 0; padding: 0 2px; scrollbar-width: thin; scrollbar-color: #385363 transparent; }
+#settings-modal .modal-body::-webkit-scrollbar { width: 3px; }
+#settings-modal .modal-body::-webkit-scrollbar-track { background: transparent; }
+#settings-modal .modal-body::-webkit-scrollbar-thumb { background: #385363; border-radius: 3px; }
+#settings-modal .form-group { min-width: 0; gap: 7px; margin-bottom: 17px; }
+#settings-modal .form-group:last-child { margin-bottom: 2px; }
+#settings-modal label { color: var(--ui-text); font-size: 13px; font-weight: 500; line-height: 1.6; }
+#settings-modal .settings-note { margin-left: 4px; color: var(--ui-muted); font-size: 11px; font-weight: 400; }
+#settings-modal input { min-width: 0; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ui-outline); border-radius: 10px; background: #090e18; color: #c6dce8; caret-color: var(--neon-cyan); font-size: 13px; line-height: 1.5; transition: border-color .2s, box-shadow .2s; }
+#settings-modal input::placeholder { color: var(--ui-muted); opacity: 1; }
+#settings-modal input:focus { border-color: #00f2fe88; box-shadow: 0 0 0 3px #00f2fe0b; }
+#settings-modal .settings-directory { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+#settings-modal .settings-directory input { flex: 1 1 0; width: 0; }
+#settings-modal .settings-folder { flex-shrink: 0; padding: 8px 12px; border: 1px solid #00f2fe38; background: #00f2fe0a; color: var(--ui-accent); font-size: 12px; font-weight: 500; border-radius: 10px; }
+#settings-modal .settings-hint { color: var(--ui-muted); font-size: 11px; line-height: 1.7; }
+#settings-modal .modal-actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ui-outline); gap: 10px; flex-shrink: 0; }
+#settings-modal .modal-actions .btn-modal { flex: 1; min-height: 44px; padding: 10px 12px; border-radius: 11px; font-size: 13px; font-weight: 600; }
+#settings-modal .btn-modal-cancel { background: #ffffff07; color: var(--ui-secondary); border: 1px solid var(--ui-outline); }
+#settings-modal .btn-modal-save { background: #8ddbdc; color: #0c202b; }
+#search-list { scrollbar-width: thin; scrollbar-color: #304554 transparent; overflow-anchor: none; }
+#search-list::-webkit-scrollbar { width: 3px; }
+#search-list::-webkit-scrollbar-track { background: transparent; }
+#search-list::-webkit-scrollbar-thumb { background: #304554; border-radius: 3px; }
+#results .result-title { color: #38e0bd !important; -webkit-text-fill-color: #38e0bd; font-weight: 700; line-height: 1.5; }
+.result-row1 { flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
+.result-row1 .source-tag { max-width: 46%; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; font-size: 9px; font-weight: 500; line-height: 1.5; }
+.result-artist { color: #91aabb !important; -webkit-text-fill-color: #91aabb; font-size: 11.5px; line-height: 1.5; }
+#results .loading { padding: 36px 12px; color: var(--ui-muted); }
+#results .loading .spinner { width: 24px; height: 24px; border-width: 2px; margin-bottom: 0; }
+#scroll-loader { position: sticky; bottom: 0; height: 0; padding: 0; pointer-events: none; }
+#scroll-loader { display: none !important; }
+#scroll-loader .spinner-mini { flex-shrink: 0; margin-top: -30px; background: #101521; box-shadow: 0 0 0 4px #101521; }
+#scroll-end { height: 12px; padding: 0; }
+.load-more-music { margin: 10px auto; min-height: 36px; padding: 6px 20px; font-size: 12px; font-weight: 500; color: var(--ui-accent); border-color: #00f2fe30; border-radius: 18px; }
+@media (max-width: 350px) {
+    .search-box #kw { font-size: 14px; }
+    .search-box #kw::placeholder { font-size: 12px; }
+    .search-box #btn-search { padding-right: 12px; padding-left: 12px; }
+    #settings-modal .modal-box { padding: 15px; }
+}
+.download-card[data-state="cancelled"] .download-fill { background: #8395a5; }
+.download-track.indeterminate .download-fill { width: 35% !important; animation: download-wait 1.4s ease-in-out infinite alternate; }
+@keyframes download-wait { to { transform: translateX(180%); } }
+@media (max-width: 350px) { .logo { font-size: 18px; gap: 3px; } .pro-badge { font-size: 9px; } .cfg-btn { min-width: 32px; width: 32px; } }
+@media (prefers-reduced-motion: reduce) { .download-fill { animation: none !important; transition: none; } }
+/* ---------- 通用确认框 / 选择框 / 撤销条 ---------- */
+.app-dialog-overlay { position: fixed; inset: 0; z-index: 100000; background: rgba(0, 0, 0, 0.62); display: flex; align-items: flex-end; justify-content: center; padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.app-dialog { width: 100%; max-width: 440px; background: #12141f; border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 16px; padding: 18px 16px 14px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); color: #e8eaf6; }
+.app-dialog-title { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+.app-dialog-message { font-size: 13px; line-height: 1.6; color: #aab; white-space: pre-line; word-break: break-all; margin-bottom: 14px; user-select: text; -webkit-user-select: text; }
+.app-dialog-actions { display: flex; gap: 10px; }
+.app-dialog-btn { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #334; background: #1c1f2e; color: #dde; font-size: 14px; font-weight: 700; }
+.app-dialog-primary { background: rgba(0, 242, 254, 0.15); border-color: var(--neon-cyan, #00f2fe); color: #fff; }
+.app-dialog-danger { background: rgba(255, 68, 85, 0.18); border-color: #ff4455; color: #ff8a95; }
+.app-dialog-choices { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.app-dialog-choice { text-align: left; min-height: 48px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 242, 254, 0.3); background: rgba(0, 242, 254, 0.06); color: #e8eaf6; display: flex; flex-direction: column; gap: 3px; }
+.app-dialog-choice:active, .app-dialog-btn:active { filter: brightness(1.3); }
+.app-dialog-choice-label { font-size: 14px; font-weight: 700; }
+.app-dialog-choice-desc { font-size: 11.5px; color: #889; }
+.app-dialog-cancel-wide { width: 100%; flex: none; }
+.app-undo-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(120px + env(safe-area-inset-bottom)); z-index: 100001; display: flex; align-items: center; gap: 14px; background: #1c1f2e; border: 1px solid #445; border-radius: 22px; padding: 8px 8px 8px 16px; color: #e8eaf6; font-size: 13px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); max-width: calc(100vw - 32px); }
+.app-undo-bar button { border: none; border-radius: 16px; background: var(--neon-cyan, #00f2fe); color: #001; font-weight: 800; padding: 6px 14px; font-size: 13px; }
+.result-item { cursor: pointer; }
+
+/* =========================================================
+   Material Design 3 视觉重绘 v3（仅改外观：颜色角色、形状、阴影、状态层、排版）
+   配色改用用户提供的"赛博朋克霓虹"设计稿色值，视觉差异更明显。
+   不改任何播放/下载逻辑；播放器底部栏做了一次纯布局重排：
+   歌名、三行歌词、控制按钮纵向居中堆叠，下载按钮挪到播放按钮旁，
+   上一首/播放/下一首统一改成更小的圆形图标，不再占用太多空间。
+   ========================================================= */
+:root {
+    /* 用户提供的赛博朋克霓虹配色（原始色值，未做任何弱化处理） */
+    --neon-cyan: #00f0ff;        /* Cyber Cyan：进度条 / 下载按钮 */
+    --neon-pink: #ff007f;        /* Neon Magenta：播放按钮 / 当前歌名高亮 */
+    --neon-green: #7e8ce0;       /* Electric Lavender：次要文字 */
+    --neon-gold: #ffe600;        /* Acid Yellow：当前歌词高亮 */
+    --neon-purple: #6a5acd;      /* Muted Neon：非高亮歌词 / 次要强调 */
+    --bg: #090910;               /* Deep Void：主背景 */
+    --card-bg: rgba(20, 20, 36, 0.92);    /* Cyber Surface：卡片 */
+    --card-border: rgba(45, 45, 90, 0.55); /* Neon Grid Border：分割线 */
+    --grad: linear-gradient(135deg, #ff007f 0%, #00f0ff 55%, #7e8ce0 100%);
+
+    /* MD3 surface 分层，按新配色重新取值 */
+    --md-surface: #090910;                 /* Deep Void */
+    --md-surface-container-lowest: #050509;
+    --md-surface-container-low: #101020;
+    --md-surface-container: #141424;       /* Cyber Surface / Cards */
+    --md-surface-container-high: #1f1f38;  /* Elevated Bar / Bottom Nav */
+    --md-surface-container-highest: #2a2a48;
+    --md-on-surface: #f0f4ff;              /* Neon White */
+    --md-on-surface-variant: #7e8ce0;      /* Electric Lavender */
+    --md-outline: #7e8ce0;
+    --md-outline-variant: #2d2d5a;         /* Neon Grid Border */
+
+    --md-primary: #00f0ff;                 /* Cyber Cyan */
+    --md-on-primary: #00282b;
+    --md-primary-container: #003338;
+    --md-on-primary-container: #8bf6ff;
+    --md-secondary-container: #332a5c;     /* 由 Muted Neon 调暗得到的容器色 */
+    --md-on-secondary-container: #d8d2ff;
+
+    --md-shape-s: 12px;
+    --md-shape-m: 16px;
+    --md-shape-l: 20px;
+    --md-shape-xl: 28px;
+    --md-elevation-1: 0 1px 2px rgba(0, 0, 0, .5), 0 1px 3px 1px rgba(0, 0, 0, .3);
+    --md-elevation-2: 0 1px 2px rgba(0, 0, 0, .55), 0 4px 10px 2px rgba(0, 0, 0, .35);
+    --md-elevation-3: 0 2px 4px rgba(0, 0, 0, .55), 0 8px 20px 4px rgba(0, 0, 0, .4);
+}
+
+/* 页面底色：Deep Void 主背景 + Ambient Glow 柔光点缀 */
+body {
+    background: var(--md-surface);
+    background-image:
+        radial-gradient(circle at 12% 18%, rgba(255, 0, 127, 0.12) 0%, transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(0, 240, 255, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 50% 50%, rgba(26, 11, 46, 0.55) 0%, transparent 70%);
+}
+
+/* 顶部栏：Elevated Bar 实色，不再透明叠加在霓虹光斑上 */
+.top-section { background: var(--md-surface-container); border-bottom: 1px solid var(--md-outline-variant); }
+.logo { filter: drop-shadow(0 0 4px rgba(255, 0, 127, 0.35)); }
+
+/* 顶部设置按钮：MD3 Tonal 图标按钮，实心浅底、无描边 */
+.cfg-btn { background: var(--md-secondary-container); border: none; color: var(--md-on-secondary-container); }
+.cfg-btn:active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+
+/* 顶部 Tab：MD3 导航栏胶囊指示器 */
+.tab-bar { background: var(--md-surface-container); border-bottom: 1px solid var(--md-outline-variant); padding: 6px 6px 0; gap: 4px; }
+.tab-item { border-bottom: none; border-radius: var(--md-shape-l) var(--md-shape-l) 0 0; margin: 0; color: var(--md-on-surface-variant); }
+.tab-item.active { background: var(--md-surface-container-high); color: var(--neon-pink); border-bottom-color: transparent; font-weight: 800; }
+
+/* 搜索框：实心 surface-container-high + 分层投影，不再用青色细描边发光 */
+form.search-box { background: var(--md-surface-container-high); border: none; box-shadow: var(--md-elevation-1); }
+.search-box input { color: var(--md-on-surface); }
+.search-box button { background: var(--neon-cyan); color: var(--md-on-primary); box-shadow: none; }
+.search-box .btn-shazam { box-shadow: var(--md-elevation-1); }
+
+/* 音源选择条、歌词面板、搜索结果列表、播放列表面板：统一 surface 分层 + 分层投影 */
+.source-bar { background: var(--md-surface-container-high); border: none; border-radius: var(--md-shape-m); box-shadow: var(--md-elevation-1); }
+.source-bar:active { background: var(--md-surface-container-highest); border-color: transparent; }
+.lyric-panel, .list-panel, #search-list { background: var(--md-surface-container-low); border: 1px solid var(--md-outline-variant); border-radius: var(--md-shape-l); box-shadow: var(--md-elevation-1); }
+.panel-header { color: var(--neon-cyan); border-bottom-color: var(--md-outline-variant); }
+
+/* 搜索结果 / 播放列表项：卡片化，比面板底色更亮一级 */
+.song-item { background: var(--md-surface-container); border-bottom: none; margin-bottom: 6px; border-radius: var(--md-shape-s); }
+.song-item:active { background: var(--md-surface-container-high); }
+.q-item { background: var(--md-surface-container); border-bottom: none; margin-bottom: 4px; border-radius: var(--md-shape-s); }
+.q-item:active { background: var(--md-surface-container-high) !important; }
+
+/* 小按钮：MD3 Filled Tonal Button 风格 */
+.btn-mini { background: var(--md-secondary-container); border: none; color: var(--md-on-secondary-container); border-radius: 999px; }
+.btn-mini:active { background: var(--neon-cyan); color: var(--md-on-primary); }
+.btn-mini-add { background: rgba(106, 90, 205, 0.22); border: none; color: var(--neon-purple); border-radius: 999px; }
+.btn-mini-add:active { background: var(--neon-purple); color: #fff; }
+.flac-btn { border-radius: 999px; box-shadow: none; }
+.q-dl-btn { background: var(--md-secondary-container); border: none; color: var(--md-on-secondary-container); border-radius: 999px; }
+.q-dl-btn:active { background: var(--neon-cyan); color: var(--md-on-primary); }
+
+/* ---------- 播放器底部栏 ----------
+   这次改的是真正问题所在：之前"上一首/播放/下一首"用 justify-content:center 精确
+   居中在整条播放条的正中间，这本身没错，但左侧完全没有任何内容——结果是整行视觉上
+   "头重脚轻"：左边 1/3 多是一大片空白，三个按钮+下载按钮全部挤在右边 2/3，跟参考图
+   里"左侧图标 / 中间按钮组 / 右侧图标"三段式、左右留白对称的效果完全不是一个感觉。
+   现在改用三栏网格：左、右两栏宽度严格相等（minmax(0,1fr) 防止被内容撑大，和歌词
+   居中那次用的是同一个技巧），左栏留空（不新增任何按钮，不改变功能逻辑），中间栏放
+   按钮组本身居中，右栏放下载按钮也居中——这样左右两侧留白天然对称，整行不再偏向一侧。 ---------- */
+.player-bar {
+    position: static;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    background: var(--md-surface-container-high);
+    border-top: none;
+    box-shadow: var(--md-elevation-3);
+    height: auto;
+    flex-shrink: 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+/* 播放条现在是正常文档流里的最后一个 flex 子元素，不再需要人工预留的 margin-bottom。 */
+.main-layout { margin-bottom: 0; }
+#manual-progress::-webkit-slider-thumb { background: var(--neon-cyan); box-shadow: var(--md-elevation-1); }
+
+/* 歌名+状态单独一行，居中，单行显示，超出用省略号，绝不会换行撑高这一行从而挤到下面的按钮行。 */
+.player-now-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    line-height: 1.2;
+    padding: 0 4px;
+    min-width: 0;
+}
+.player-now-row b {
+    color: var(--neon-pink);
+    font-size: 12.5px;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.player-now-row small {
+    color: var(--md-on-surface-variant);
+    font-size: 10px;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 歌词：独立的一整行，宽度几乎等于整条播放条（只减去左右 padding），
+   不和任何按钮共享空间——文字能完整显示，天然左右居中，不会再出现偏移或被截断。 */
+.player-lyric-stack {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    overflow: hidden;
+    padding: 2px 4px;
+}
+.player-lyric-line {
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color .2s ease, opacity .2s ease;
+}
+.player-lyric-prev, .player-lyric-next {
+    font-size: 12px;
+    color: var(--neon-purple);
+    opacity: .65;
+}
+.player-lyric-active {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--neon-gold);
+    text-shadow: 0 0 10px rgba(255, 230, 0, .45);
+}
+
+/* 主控制行：三栏网格，左右两栏用 minmax(0,1fr) 强制严格等宽（不会被内容撑大），
+   左栏留空、右栏放下载按钮——两栏宽度一致，天然对称，不再出现"左边空一大片、
+   右边挤一堆"的头重脚轻。中间栏按钮组自身宽度，在栏内居中。 */
+.player-main-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    height: 52px;
+    overflow: hidden;
+}
+
+/* 左栏：参考图左下角有"添加列表"图标，这里补回这个按钮（之前误删成了纯留白）。
+   栏宽度仍然和右侧下载按钮所在的栏严格相等，所以这个按钮和下载按钮在视觉上依然对称。 */
+.player-ctrl-queue {
+    grid-column: 1;
+    justify-self: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+    /* 用次要容器色而不是 --neon-green——这套赛博朋克配色把 --neon-green 变量实际复用成了
+       薰衣草紫（Electric Lavender），直接当"绿色底+深绿字"用会撞色，所以改用主题自带的
+       次要容器配色，和设置弹窗里的小标签按钮视觉语言一致，作为一个次要操作按钮。 */
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+    box-shadow: var(--md-elevation-2);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.player-ctrl-queue:active { filter: brightness(1.15); transform: scale(.92); }
+
+/* 控制按钮组（上一首/播放/下一首）：放在中间栏，栏内居中；内部按钮用普通 flex 排列。 */
+.player-left-controls {
+    grid-column: 2;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.player-simple-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 50%;
+    font-size: 15px;
+    color: var(--md-on-surface-variant);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.player-simple-btn:active { color: var(--neon-cyan); transform: scale(.9); }
+/* 播放按钮：图标为纯白色，和粉色底色形成清晰对比（早期遗留样式曾让图标和底色同色、几乎隐形，该样式已删除）。 */
+.player-simple-play {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+    background: var(--neon-pink);
+    color: #ffffff;
+    box-shadow: var(--md-elevation-2);
+}
+.player-simple-play:active { filter: brightness(1.15); transform: scale(.92); }
+#play-btn-manual { font-size: 15px !important; color: #ffffff !important; }
+
+/* 下载按钮：放在右栏，栏内居中——栏宽度和左侧空白栏严格相等，所以下载按钮和左侧
+   留白形成对称关系，不再贴着屏幕最右边孤零零地悬在外面。 */
+.player-ctrl-download {
+    grid-column: 3;
+    justify-self: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+    background: var(--neon-cyan);
+    color: #00282b;
+    box-shadow: var(--md-elevation-2);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.player-ctrl-download:active { filter: brightness(1.15); transform: scale(.92); }
+.mode-btn-small { color: var(--md-on-secondary-container); border: none; background: var(--md-secondary-container); border-radius: 999px; }/* 弹窗（设置、音源选择、Shazam）：MD3 Dialog，surface-container-high + 超大圆角 + 分层投影 */
+.modal-box, .shazam-modal-box {
+    background: var(--md-surface-container-high);
+    border: none;
+    border-radius: var(--md-shape-xl);
+    box-shadow: var(--md-elevation-3);
+}
+.modal-title { color: var(--neon-cyan); border-bottom-color: var(--md-outline-variant); }
+.form-group label { color: var(--md-on-surface-variant); }
+.form-group input {
+    background: var(--md-surface-container-low);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: var(--md-shape-s);
+    color: var(--md-on-surface);
+}
+.form-group input:focus { border-color: var(--neon-cyan); }
+.btn-modal { border-radius: var(--md-shape-m); }
+.btn-modal-save { background: var(--neon-cyan); color: var(--md-on-primary); }
+.btn-modal-cancel { background: var(--md-surface-container-low); color: var(--md-on-surface-variant); }
+
+/* 插件管理项卡片：同样换成 surface 分层 */
+.plugin-item { background: var(--md-surface-container-low); border: 1px solid var(--md-outline-variant); border-radius: var(--md-shape-m); }
+
+/* 下载提示 Toast：MD3 Snackbar 质感 */
+#download-toast {
+    background: var(--md-surface-container-highest);
+    color: var(--md-on-surface);
+    border: none;
+    border-radius: var(--md-shape-s);
+    box-shadow: var(--md-elevation-2);
+}
+
+/* 下载进度面板：与弹窗一致的 MD3 Dialog 质感 */
+.download-sheet {
+    background: var(--md-surface-container-high);
+    border: none;
+    border-radius: var(--md-shape-xl);
+    box-shadow: var(--md-elevation-3);
+}
